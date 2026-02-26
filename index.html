@@ -1,0 +1,617 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ヤングの干渉実験</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Noto+Serif+JP:wght@300;400&family=Courier+Prime:ital,wght@0,400;0,700;1,400&display=swap');
+
+:root {
+  --bg: #f7f4ee;
+  --ink: #1a1510;
+  --accent: #c0392b;
+  --blue: #2980b9;
+  --gold: #d4a017;
+  --grid: rgba(26,21,16,0.06);
+  --panel: rgba(255,255,255,0.7);
+}
+
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+body {
+  background: var(--bg);
+  color: var(--ink);
+  font-family: 'Courier Prime', monospace;
+  min-height: 100vh;
+  padding: 24px;
+  background-image:
+    linear-gradient(var(--grid) 1px, transparent 1px),
+    linear-gradient(90deg, var(--grid) 1px, transparent 1px);
+  background-size: 32px 32px;
+}
+
+header {
+  text-align: center;
+  margin-bottom: 28px;
+  border-bottom: 2px solid var(--ink);
+  padding-bottom: 16px;
+}
+
+header h1 {
+  font-family: 'Noto Serif JP', serif;
+  font-weight: 300;
+  font-size: 28px;
+  letter-spacing: 0.12em;
+}
+
+header p {
+  font-size: 11px;
+  color: #888;
+  margin-top: 4px;
+  letter-spacing: 2px;
+}
+
+.layout {
+  display: grid;
+  grid-template-columns: 1fr 260px;
+  grid-template-rows: auto auto;
+  gap: 20px;
+  max-width: 1100px;
+  margin: 0 auto;
+}
+
+.sim-area {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+canvas {
+  display: block;
+  border: 1px solid var(--ink);
+  background: #0a0d14;
+}
+
+#wave-canvas {
+  width: 100%;
+  height: 340px;
+}
+
+#pattern-canvas {
+  width: 100%;
+  height: 110px;
+}
+
+.canvas-label {
+  font-size: 9px;
+  letter-spacing: 3px;
+  color: #888;
+  text-transform: uppercase;
+  margin-bottom: 4px;
+}
+
+/* Controls */
+.controls {
+  background: var(--panel);
+  border: 1px solid var(--ink);
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.controls h2 {
+  font-family: 'Noto Serif JP', serif;
+  font-weight: 400;
+  font-size: 13px;
+  letter-spacing: 3px;
+  border-bottom: 1px solid #ccc;
+  padding-bottom: 8px;
+}
+
+.param {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.param-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+}
+
+.param-name {
+  font-size: 11px;
+  letter-spacing: 1px;
+}
+
+.param-value {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--accent);
+  min-width: 60px;
+  text-align: right;
+}
+
+input[type=range] {
+  -webkit-appearance: none;
+  width: 100%;
+  height: 2px;
+  background: var(--ink);
+  outline: none;
+  cursor: pointer;
+}
+input[type=range]::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 14px;
+  height: 14px;
+  background: var(--accent);
+  border-radius: 50%;
+  cursor: pointer;
+  transition: transform 0.1s;
+}
+input[type=range]::-webkit-slider-thumb:hover { transform: scale(1.3); }
+
+.formula-box {
+  background: var(--panel);
+  border: 1px solid var(--ink);
+  padding: 16px;
+  grid-column: 2;
+}
+
+.formula-box h2 {
+  font-family: 'Noto Serif JP', serif;
+  font-weight: 400;
+  font-size: 13px;
+  letter-spacing: 3px;
+  border-bottom: 1px solid #ccc;
+  padding-bottom: 8px;
+  margin-bottom: 14px;
+}
+
+.formula {
+  font-size: 13px;
+  line-height: 2.4;
+  color: #333;
+}
+
+.formula .eq {
+  display: block;
+  text-align: center;
+  font-size: 15px;
+  font-style: italic;
+  margin: 4px 0;
+  color: var(--ink);
+}
+
+.formula .var { color: var(--accent); font-weight: 700; }
+.formula .desc {
+  font-size: 10px;
+  letter-spacing: 1px;
+  color: #888;
+  display: block;
+  margin-top: 10px;
+  line-height: 1.7;
+}
+
+.result-box {
+  background: #1a1510;
+  color: #f0e8d0;
+  padding: 10px 14px;
+  margin-top: 12px;
+  font-size: 12px;
+  line-height: 1.9;
+}
+
+.result-label { color: #888; font-size: 10px; }
+.result-val { color: var(--gold); font-weight: 700; }
+
+.wavelength-bar {
+  height: 6px;
+  border-radius: 2px;
+  margin-top: 4px;
+  transition: background 0.3s;
+}
+
+.legend {
+  display: flex;
+  gap: 16px;
+  align-items: center;
+  margin-top: 4px;
+}
+.legend-item {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 9px;
+  letter-spacing: 1px;
+  color: #888;
+}
+.legend-dot {
+  width: 10px; height: 10px; border-radius: 50%;
+}
+</style>
+</head>
+<body>
+
+<header>
+  <h1>ヤングの干渉実験シミュレーション</h1>
+  <p>Young's Double-Slit Experiment — 1801</p>
+</header>
+
+<div class="layout">
+  <!-- Simulation canvases -->
+  <div class="sim-area">
+    <div>
+      <div class="canvas-label">波の伝播と干渉</div>
+      <canvas id="wave-canvas"></canvas>
+    </div>
+    <div>
+      <div class="canvas-label">スクリーン上の干渉縞（明暗パターン）</div>
+      <canvas id="pattern-canvas"></canvas>
+    </div>
+    <div class="legend">
+      <div class="legend-item"><div class="legend-dot" style="background:#4ecdc4"></div>スリット1からの波</div>
+      <div class="legend-item"><div class="legend-dot" style="background:#ff6b6b"></div>スリット2からの波</div>
+      <div class="legend-item"><div class="legend-dot" style="background:#fff"></div>合成波（明）</div>
+      <div class="legend-item"><div class="legend-dot" style="background:#333"></div>打ち消し合い（暗）</div>
+    </div>
+  </div>
+
+  <!-- Controls -->
+  <div style="display:flex;flex-direction:column;gap:16px;">
+    <div class="controls">
+      <h2>パラメータ設定</h2>
+
+      <div class="param">
+        <div class="param-header">
+          <span class="param-name">波長 λ</span>
+          <span class="param-value" id="lbl-lambda">500 nm</span>
+        </div>
+        <div class="wavelength-bar" id="wl-bar"></div>
+        <input type="range" id="sl-lambda" min="380" max="700" value="500" step="5">
+      </div>
+
+      <div class="param">
+        <div class="param-header">
+          <span class="param-name">スリット間隔 d</span>
+          <span class="param-value" id="lbl-d">0.20 mm</span>
+        </div>
+        <input type="range" id="sl-d" min="5" max="40" value="20" step="1">
+      </div>
+
+      <div class="param">
+        <div class="param-header">
+          <span class="param-name">スクリーン距離 L</span>
+          <span class="param-value" id="lbl-L">1.00 m</span>
+        </div>
+        <input type="range" id="sl-L" min="20" max="100" value="50" step="1">
+      </div>
+
+      <div class="param">
+        <div class="param-header">
+          <span class="param-name">アニメ速度</span>
+          <span class="param-value" id="lbl-speed">×1</span>
+        </div>
+        <input type="range" id="sl-speed" min="1" max="5" value="2" step="1">
+      </div>
+    </div>
+
+    <div class="formula-box">
+      <h2>物理式</h2>
+      <div class="formula">
+        明線の条件：
+        <span class="eq"><span class="var">d</span> sin θ = <span class="var">m</span>λ</span>
+        縞間隔：
+        <span class="eq">Δ<span class="var">y</span> = λ<span class="var">L</span> / <span class="var">d</span></span>
+        <span class="desc">
+          λ = 波長<br>
+          d = スリット間隔<br>
+          L = スクリーン距離<br>
+          m = 整数（次数）
+        </span>
+      </div>
+      <div class="result-box" id="result-box">
+        <span class="result-label">縞間隔 Δy</span><br>
+        <span class="result-val" id="fringe-val">— mm</span><br>
+        <span class="result-label">第1明線位置 y₁</span><br>
+        <span class="result-val" id="y1-val">— mm</span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+// ===== CANVASES =====
+const wc = document.getElementById('wave-canvas');
+const wCtx = wc.getContext('2d');
+const pc = document.getElementById('pattern-canvas');
+const pCtx = pc.getContext('2d');
+
+function resize() {
+  wc.width = wc.offsetWidth;
+  wc.height = wc.offsetHeight;
+  pc.width = pc.offsetWidth;
+  pc.height = pc.offsetHeight;
+}
+resize();
+window.addEventListener('resize', () => { resize(); });
+
+// ===== PARAMS =====
+let lambda = 500; // nm
+let d_slider = 20; // 5-40 maps to slit separation
+let L_slider = 50; // 20-100 maps to screen distance
+let speedMul = 2;
+let t = 0;
+
+// Wavelength to RGB
+function wlToRGB(wl) {
+  let r, g, b;
+  if (wl >= 380 && wl < 440) { r = -(wl-440)/(440-380); g = 0; b = 1; }
+  else if (wl < 490) { r = 0; g = (wl-440)/(490-440); b = 1; }
+  else if (wl < 510) { r = 0; g = 1; b = -(wl-510)/(510-490); }
+  else if (wl < 580) { r = (wl-510)/(580-510); g = 1; b = 0; }
+  else if (wl < 645) { r = 1; g = -(wl-645)/(645-580); b = 0; }
+  else { r = 1; g = 0; b = 0; }
+  return [Math.round(r*255), Math.round(g*255), Math.round(b*255)];
+}
+
+function rgbStr(wl, a=1) {
+  const [r,g,b] = wlToRGB(wl);
+  return `rgba(${r},${g},${b},${a})`;
+}
+
+// ===== UPDATE SLIDERS =====
+function updateControls() {
+  lambda = +document.getElementById('sl-lambda').value;
+  d_slider = +document.getElementById('sl-d').value;
+  L_slider = +document.getElementById('sl-L').value;
+  speedMul = +document.getElementById('sl-speed').value;
+
+  document.getElementById('lbl-lambda').textContent = lambda + ' nm';
+  document.getElementById('lbl-d').textContent = (d_slider * 0.01).toFixed(2) + ' mm';
+  document.getElementById('lbl-L').textContent = (L_slider * 0.02).toFixed(2) + ' m';
+  document.getElementById('lbl-speed').textContent = '×' + speedMul;
+
+  // Wavelength color bar
+  const [r,g,b] = wlToRGB(lambda);
+  document.getElementById('wl-bar').style.background =
+    `linear-gradient(90deg, rgba(${r},${g},${b},0.2), rgba(${r},${g},${b},1))`;
+
+  // Physical results
+  const lam_m = lambda * 1e-9;
+  const d_m = d_slider * 0.01 * 1e-3;
+  const L_m = L_slider * 0.02;
+  const delta_y = (lam_m * L_m / d_m) * 1000; // mm
+  document.getElementById('fringe-val').textContent = delta_y.toFixed(3) + ' mm';
+  document.getElementById('y1-val').textContent = delta_y.toFixed(3) + ' mm';
+}
+
+['sl-lambda','sl-d','sl-L','sl-speed'].forEach(id => {
+  document.getElementById(id).addEventListener('input', updateControls);
+});
+updateControls();
+
+// ===== DRAW WAVE SIMULATION =====
+function drawWaves() {
+  const W = wc.width, H = wc.height;
+  wCtx.fillStyle = '#0a0d14';
+  wCtx.fillRect(0, 0, W, H);
+
+  // Layout: light source | barrier with slits | propagation area | screen
+  const barrierX = W * 0.22;
+  const screenX = W * 0.92;
+  const slitSep = Math.max(20, d_slider * 2.2); // pixels
+  const slit1Y = H/2 - slitSep/2;
+  const slit2Y = H/2 + slitSep/2;
+  const slitWidth = 8;
+
+  // --- Draw incoming plane wave (left side) ---
+  const waveSpacing = 28;
+  const phaseShift = (t * 0.04 * speedMul) % waveSpacing;
+  wCtx.save();
+  const [wr,wg,wb] = wlToRGB(lambda);
+  for (let x = 10; x < barrierX - 4; x += waveSpacing) {
+    const xp = x + phaseShift;
+    if (xp >= barrierX) continue;
+    const alpha = 0.18 + 0.12 * Math.sin((xp / waveSpacing) * Math.PI * 2);
+    wCtx.strokeStyle = `rgba(${wr},${wg},${wb},${alpha + 0.25})`;
+    wCtx.lineWidth = 1.5;
+    wCtx.beginPath();
+    wCtx.moveTo(xp, 8);
+    wCtx.lineTo(xp, H - 8);
+    wCtx.stroke();
+  }
+  wCtx.restore();
+
+  // --- Draw barrier ---
+  wCtx.fillStyle = '#2a2520';
+  wCtx.fillRect(barrierX - 6, 0, 12, slit1Y - slitWidth/2);
+  wCtx.fillRect(barrierX - 6, slit1Y + slitWidth/2, 12, slit2Y - slit1Y - slitWidth);
+  wCtx.fillRect(barrierX - 6, slit2Y + slitWidth/2, 12, H - slit2Y - slitWidth/2);
+
+  // Slit highlight
+  wCtx.fillStyle = `rgba(${wr},${wg},${wb},0.6)`;
+  wCtx.fillRect(barrierX - 4, slit1Y - slitWidth/2, 8, slitWidth);
+  wCtx.fillRect(barrierX - 4, slit2Y - slitWidth/2, 8, slitWidth);
+
+  // --- Draw circular waves from each slit ---
+  const propagW = screenX - barrierX;
+  const imgData = wCtx.createImageData(Math.floor(propagW), H);
+
+  const phase = t * 0.05 * speedMul;
+  const waveK = (2 * Math.PI) / (lambda / 4); // spatial frequency (scaled)
+
+  for (let px = 0; px < Math.floor(propagW); px++) {
+    for (let py = 0; py < H; py++) {
+      const worldX = px;
+      const worldY = py;
+
+      const dx1 = worldX, dy1 = worldY - slit1Y;
+      const dx2 = worldX, dy2 = worldY - slit2Y;
+      const r1 = Math.sqrt(dx1*dx1 + dy1*dy1);
+      const r2 = Math.sqrt(dx2*dx2 + dy2*dy2);
+
+      if (r1 < 1 || r2 < 1) continue;
+
+      const amp1 = Math.sin(waveK * r1 - phase) / Math.sqrt(r1 + 1);
+      const amp2 = Math.sin(waveK * r2 - phase) / Math.sqrt(r2 + 1);
+      const combined = amp1 + amp2;
+
+      // Intensity for color mixing
+      const intensity = Math.tanh(Math.abs(combined) * 2.5);
+      const sign = combined > 0 ? 1 : -1;
+
+      // Two-color scheme: slit1=teal, slit2=red, combined=white
+      const a1 = Math.max(0, amp1) * 2;
+      const a2 = Math.max(0, amp2) * 2;
+
+      const idx = (py * Math.floor(propagW) + px) * 4;
+      // Blend: constructive→white, destructive→dark, single wave tinted
+      const brightness = Math.pow(intensity, 0.6);
+      const constructive = Math.max(0, (amp1 * amp2 > 0) ? Math.min(Math.abs(amp1), Math.abs(amp2)) : 0);
+      const destr = Math.max(0, -(amp1 * amp2));
+
+      imgData.data[idx]   = Math.min(255, wr * brightness * 0.6 + constructive * 400);
+      imgData.data[idx+1] = Math.min(255, wg * brightness * 0.6 + constructive * 400);
+      imgData.data[idx+2] = Math.min(255, wb * brightness * 0.6 + constructive * 400);
+      imgData.data[idx+3] = Math.min(255, brightness * 200 + 20);
+    }
+  }
+
+  wCtx.putImageData(imgData, barrierX + 6, 0);
+
+  // --- Screen ---
+  wCtx.fillStyle = '#1a1610';
+  wCtx.fillRect(screenX, 0, 8, H);
+
+  // Screen interference pattern — physics-correct with d and L
+  const lam_m = lambda * 1e-9;
+  const d_m_scr = d_slider * 0.01 * 1e-3;  // mm → m
+  const L_m_scr = L_slider * 0.02;          // slider → m
+  // fixed physical range displayed: ±5 cm
+  const physHalf = 0.05;
+  const [pr,pg,pb] = wlToRGB(lambda);
+  for (let py = 0; py < H; py++) {
+    const y_m = ((py - H/2) / H) * 2 * physHalf;
+    const sinTheta = y_m / Math.sqrt(y_m*y_m + L_m_scr*L_m_scr);
+    const pathDiff = d_m_scr * sinTheta;
+    const phaseD = (2 * Math.PI * pathDiff) / lam_m;
+    const intensity = Math.pow(Math.cos(phaseD / 2), 2);
+    wCtx.fillStyle = `rgba(${pr},${pg},${pb},${intensity * 0.92})`;
+    wCtx.fillRect(screenX, py, 8, 1);
+  }
+
+  // --- Labels ---
+  wCtx.fillStyle = 'rgba(255,255,255,0.35)';
+  wCtx.font = '9px Courier Prime';
+  wCtx.textAlign = 'center';
+  wCtx.fillText('光源', barrierX * 0.45, H - 10);
+  wCtx.fillText('スリット', barrierX, H - 10);
+  wCtx.fillText('← d →', barrierX + 2, H/2 + slitSep/2 + 18);
+  wCtx.fillText('スクリーン', screenX + 20, H - 10);
+
+  // d annotation
+  wCtx.strokeStyle = 'rgba(255,255,255,0.2)';
+  wCtx.lineWidth = 1;
+  wCtx.setLineDash([3,3]);
+  wCtx.beginPath();
+  wCtx.moveTo(barrierX + 16, slit1Y);
+  wCtx.lineTo(barrierX + 28, slit1Y);
+  wCtx.moveTo(barrierX + 16, slit2Y);
+  wCtx.lineTo(barrierX + 28, slit2Y);
+  wCtx.moveTo(barrierX + 22, slit1Y);
+  wCtx.lineTo(barrierX + 22, slit2Y);
+  wCtx.stroke();
+  wCtx.setLineDash([]);
+}
+
+// ===== DRAW INTERFERENCE PATTERN =====
+function drawPattern() {
+  const W = pc.width, H = pc.height;
+  pCtx.fillStyle = '#06080f';
+  pCtx.fillRect(0, 0, W, H);
+
+  const lam_m = lambda * 1e-9;
+  const d_m = d_slider * 0.01 * 1e-3;
+  const L_m = L_slider * 0.02;
+  const delta_y_m = lam_m * L_m / d_m; // fringe spacing in meters
+  const delta_y_mm = delta_y_m * 1000;
+
+  // Fixed physical scale: canvas width always represents ±5 cm (0.1 m total)
+  // This way changing params makes fringes visually wider/narrower
+  const physicalWidth_m = 0.10; // total width in meters
+  const [pr,pg,pb] = wlToRGB(lambda);
+
+  const imgData = pCtx.createImageData(W, H);
+  for (let px = 0; px < W; px++) {
+    // y_m: physical position from center
+    const y_m = ((px / W) - 0.5) * physicalWidth_m;
+    const sinTheta = y_m / Math.sqrt(y_m*y_m + L_m*L_m);
+    const pathDiff = d_m * sinTheta;
+    const phase = (2 * Math.PI * pathDiff) / lam_m;
+    const intensity = Math.pow(Math.cos(phase / 2), 2);
+
+    for (let py = 0; py < H; py++) {
+      const idx = (py * W + px) * 4;
+      const fade = 1 - Math.abs((py / H) - 0.5) * 1.6;
+      const v = intensity * Math.max(0, fade);
+      imgData.data[idx]   = pr * v;
+      imgData.data[idx+1] = pg * v;
+      imgData.data[idx+2] = pb * v;
+      imgData.data[idx+3] = 255;
+    }
+  }
+  pCtx.putImageData(imgData, 0, 0);
+
+  // Scale label
+  pCtx.fillStyle = 'rgba(255,255,255,0.4)';
+  pCtx.font = '9px Courier Prime';
+  pCtx.textAlign = 'left';
+  pCtx.fillText('← 表示範囲: ±5 cm →', 6, H - 4);
+  pCtx.textAlign = 'right';
+  pCtx.fillText('Δy = ' + delta_y_mm.toFixed(2) + ' mm', W - 6, H - 4);
+
+  // Mark fringe positions
+  pCtx.fillStyle = 'rgba(255,255,255,0.5)';
+  pCtx.textAlign = 'center';
+  for (let m = -5; m <= 5; m++) {
+    const y_fring = m * delta_y_m;
+    const xp = (y_fring / physicalWidth_m + 0.5) * W;
+    if (xp > 5 && xp < W - 5) {
+      pCtx.fillStyle = 'rgba(255,255,255,0.18)';
+      pCtx.fillRect(xp, 0, 1, H - 16);
+      if (m !== 0) {
+        pCtx.fillStyle = 'rgba(255,255,255,0.45)';
+        pCtx.fillText('m=' + m, xp, H - 4);
+      }
+    }
+  }
+
+  // Center line
+  pCtx.strokeStyle = 'rgba(255,255,255,0.3)';
+  pCtx.lineWidth = 1.5;
+  pCtx.setLineDash([4,4]);
+  pCtx.beginPath();
+  pCtx.moveTo(W/2, 0);
+  pCtx.lineTo(W/2, H - 16);
+  pCtx.stroke();
+  pCtx.setLineDash([]);
+  pCtx.fillStyle = 'rgba(255,255,255,0.6)';
+  pCtx.fillText('m=0', W/2, H - 4);
+}
+
+// ===== ANIMATION LOOP =====
+function loop() {
+  t++;
+  drawWaves();
+  drawPattern();
+  requestAnimationFrame(loop);
+}
+
+loop();
+</script>
+</body>
+</html>
